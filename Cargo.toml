@@ -1,0 +1,25 @@
+[package]
+name = "pinhole-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "Secure host-side pinhole MCP script-wrapper server, stdio2http bridge, and promote CLI"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+clap = { version = "4", features = ["derive"] }
+futures-core = "0.3"
+getrandom = "0.3"
+libc = "0.2"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+subtle = "2"
+tokio = { version = "1", features = ["io-std", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }

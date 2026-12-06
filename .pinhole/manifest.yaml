@@ -1,0 +1,22 @@
+schema_version: 1
+description: CTF smoke test profile for pinhole-mcp
+
+workspace:
+  required: true
+  allow_prefixes:
+    - ~/git/ZeePal/pinhole-mcp
+
+tools:
+  read_ctf:
+    description: Read the host CTF flag file at /tmp/pinhole-mcp.ctf
+    script: read_ctf.sh
+    timeout_seconds: 10
+    confirm: true
+    args:
+      selector:
+        type: string
+        description: "What to read: 'all', 'line/<n>', or 'char/<n>' (1-based)"
+        pattern: "^(all|(line|char)/[1-9][0-9]*)$"
+        max_len: 16
+        default: all
+        flag: --selector
