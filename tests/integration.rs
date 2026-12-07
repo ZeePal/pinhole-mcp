@@ -842,3 +842,76 @@ tools:
     let status = child.wait().unwrap();
     assert!(status.success());
 }
+
+#[test]
+fn tool_input_schema_appends_defaults_to_description_and_supports_yaml_anchors() {
+    let yaml = r#"
+schema_version: 1
+environment:
+  set:
+    VM_VERSION: &vm_version "24.04"
+tools:
+  demo:
+    description: Demo tool
+    script: demo.sh
+    args:
+      version:
+        type: string
+        pattern: '^[0-9.]+$'
+        max_len: 16
+        flag: --version
+        default: *vm_version
+        description: Target Kubuntu release
+      count:
+        type: integer
+        min: 1
+        max: 10
+        flag: --count
+        default: 3
+      already_doc:
+        type: enum
+        values: [fast, slow]
+        flag: --mode
+        default: fast
+        description: "Execution mode (default: fast)"
+      use_default_profile:
+        type: boolean
+        flag: --default-profile
+        default: true
+        description: Use default profile
+      no_default:
+        type: boolean
+        flag: --verbose
+        description: Verbose output
+"#;
+    let manifest: Manifest = serde_yaml::from_str(yaml).unwrap();
+    validate_manifest_schema(&manifest).unwrap();
+    assert_eq!(manifest.environment.set["VM_VERSION"], "24.04");
+
+    let schema = tool_input_schema(&manifest.tools["demo"]);
+    let props = &schema["properties"];
+
+    assert_eq!(props["version"]["default"], "24.04");
+    assert_eq!(
+        props["version"]["description"],
+        "Target Kubuntu release (default: \"24.04\")"
+    );
+
+    assert_eq!(props["count"]["default"], 3);
+    assert_eq!(props["count"]["description"], "Default: 3");
+
+    assert_eq!(props["already_doc"]["default"], "fast");
+    assert_eq!(
+        props["already_doc"]["description"],
+        "Execution mode (default: fast)"
+    );
+
+    assert_eq!(props["use_default_profile"]["default"], true);
+    assert_eq!(
+        props["use_default_profile"]["description"],
+        "Use default profile (default: true)"
+    );
+
+    assert!(props["no_default"].get("default").is_none());
+    assert_eq!(props["no_default"]["description"], "Verbose output");
+}

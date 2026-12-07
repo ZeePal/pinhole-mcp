@@ -169,14 +169,8 @@ pub async fn handle_rpc(ctx: &McpContext, req: JsonRpcRequest) -> Option<JsonRpc
     match req.method.as_str() {
         "initialize" => Some(handle_initialize(id, req.params.as_ref())),
         "ping" => Some(JsonRpcResponse::ok(id, json!({}))),
-        "tools/list" => {
-            let _ = ctx.reload_if_changed();
-            Some(handle_tools_list(id, ctx))
-        }
-        "tools/call" => {
-            let _ = ctx.reload_if_changed();
-            Some(handle_tools_call(id, ctx, req.params.as_ref()).await)
-        }
+        "tools/list" => Some(handle_tools_list(id, ctx)),
+        "tools/call" => Some(handle_tools_call(id, ctx, req.params.as_ref()).await),
         other => Some(JsonRpcResponse::err(
             id,
             -32601,

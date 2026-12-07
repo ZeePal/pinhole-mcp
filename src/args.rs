@@ -268,8 +268,8 @@ pub fn tool_input_schema(tool: &ToolSpec) -> Value {
 
 fn arg_to_json_schema(spec: &ArgSpec) -> Value {
     let mut obj = Map::new();
-    if let Some(desc) = &spec.description {
-        obj.insert("description".to_string(), Value::String(desc.clone()));
+    if let Some(desc) = format_arg_description(spec.description.as_deref(), spec.default.as_ref()) {
+        obj.insert("description".to_string(), Value::String(desc));
     }
     if let Some(default) = &spec.default {
         obj.insert("default".to_string(), default.clone());
@@ -347,4 +347,24 @@ fn item_to_json_schema(item: &ItemSpec) -> Value {
         ArgType::Boolean | ArgType::Array => {}
     }
     Value::Object(obj)
+}
+
+fn format_arg_description(description: Option<&str>, default: Option<&Value>) -> Option<String> {
+    let trimmed = description.map(str::trim).filter(|s| !s.is_empty());
+    let Some(default_val) = default else {
+        return description.map(str::to_string);
+    };
+
+    // Many LLM tool-calling harnesses (e.g. Gemini) strip JSON Schema `default` before the model sees it.
+    let default_str = default_val.to_string();
+    match trimmed {
+        None => Some(format!("Default: {default_str}")),
+        Some(desc) if mentions_default(desc) => Some(desc.to_string()),
+        Some(desc) => Some(format!("{desc} (default: {default_str})")),
+    }
+}
+
+fn mentions_default(desc: &str) -> bool {
+    let lower = desc.to_ascii_lowercase();
+    lower.contains("default:") || lower.contains("defaults to") || lower.contains("(default ")
 }
